@@ -1,0 +1,17 @@
+[was]
+localhost ansible_connection=local
+
+[was:vars]
+was_admin_url=https://was:9043/ibm/console
+was_admin_user=wasadmin
+was_admin_password=abcd
+was_profile=AppSrv01
+was_node=AppNode01
+was_server=server1
+was_cluster=Cluster
+ear_src=../files/prs.ear
+ear_remote=/tmp/prs.ear
+app_name=prs_war
+ear_context_root=/prs
+wb_admin_path=/home/websphere/IBM/WebSphere/AppServer/profiles/Dmgr01/bin
+was_profile=Dmgr01

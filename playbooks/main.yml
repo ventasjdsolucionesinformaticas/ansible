@@ -1,0 +1,31 @@
+- name: Copiar EAR al servidor WAS
+  copy:
+    src: "{{ ear_src }}"
+    dest: "{{ ear_remote }}"
+    owner: wasadmin
+    mode: '0644'
+
+- name: Verificar si la aplicación ya está instalada
+  shell: >
+    {{ wb_admin_path }}/wsadmin.sh -lang jython -user {{ was_admin_user }} -password {{ was_admin_password }} -c "apps=AdminApp.list().split(); import sys; sys.exit(0 if '{{ app_name }}' in apps else 1)"
+  register: app_present
+  failed_when: false
+
+- name: Instalar aplicación EAR en WAS (cluster)
+  shell: >
+    {{ wb_admin_path }}/wsadmin.sh -lang jython -user {{ was_admin_user }} -password {{ was_admin_password }} -c "AdminApp.install('{{ ear_remote }}', ['-appname', '{{ app_name }}', '-contextroot', '{{ ear_context_root }}', '-cluster', '{{ was_cluster }}', '-deployejb', '-startingWeight', '50']); AdminConfig.save()"
+  when: app_present.rc != 0
+
+- name: Reiniciar aplicación en WAS
+  shell: >
+    {{ wb_admin_path }}/wsadmin.sh -lang jython -user {{ was_admin_user }} -password {{ was_admin_password }} -c "AdminApp.stopApplication('{{ app_name }}'); AdminApp.startApplication('{{ app_name }}')"
+  ignore_errors: yes
+
+- name: Validar endpoint de salud
+  uri:
+    url: "http://{{ ansible_host }}:9080{{ ear_context_root }}/health"
+    status_code: 200
+  register: health_check
+  retries: 8
+  delay: 10
+  until: health_check.status == 200

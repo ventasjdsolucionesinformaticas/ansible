@@ -1,0 +1,15 @@
+---
+- name: Uninstall EAR en WAS
+  hosts: was
+  gather_facts: no
+
+  tasks:
+    - name: Uninstall apps
+      shell: >
+        {{ wb_admin_path }}/wsadmin.sh
+        -lang jython
+        -user {{ was_admin_user }}
+        -password {{ was_admin_password }}
+        -c "AdminApp.uninstall('{{ app_name }}'); AdminConfig.save()"
+      register: result
+      failed_when: "'WASX7017E' in result.stdout"
